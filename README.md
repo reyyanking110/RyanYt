@@ -40,6 +40,12 @@ Create an account, confirm the email, sign in, then choose **Upload a video**. S
 
 The server uses Supabase Auth's signed session cookies via `@supabase/ssr`; user identity is checked with `auth.getUser()` and data access is independently protected by RLS. The browser receives only the publishable/anon key. Do not deploy with a service-role key in any `NEXT_PUBLIC_*` variable.
 
+## Vercel multi-service layout
+
+`vercel.json` defines two services: `app` (Next.js) and `backend` (FastAPI). Only `app` receives public traffic through the catch-all rewrite. `backend` remains internal because `/inspect` is not yet authenticated; there is deliberately no public `/api/*` rewrite to FastAPI, so existing Next.js `/api/health` and `/api/metadata` routes are preserved. The app declares a service binding to the internal backend URL as `VIDEO_API_URL`; the health route uses that runtime binding to probe the backend `/health` endpoint. Do not define `VIDEO_API_URL` manually in Vercel environment variables.
+
+Use `vercel dev` to run both services and exercise the binding locally. Plain `npm run dev` does not inject Vercel service bindings, so its health response reports the video service as `unconfigured`. No Vercel project is currently linked to this repository; project creation/deployment is separate from this repo configuration.
+
 ## FastAPI optional inspection service
 
 Requirements: Python 3.10+ and FFmpeg/FFprobe installed.
