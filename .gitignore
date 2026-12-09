@@ -1,0 +1,11 @@
+node_modules
+.next
+.env*
+!.env.example
+__pycache__
+.venv
+uploads
+*.mp4
+*.mov
+*.tsbuildinfo
+AGENTS.md
