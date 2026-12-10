@@ -4,10 +4,10 @@ import { createServerSupabaseClient } from '@/lib/supabase-server'
 export async function GET(request:NextRequest){
  const code=request.nextUrl.searchParams.get('code')
  const next=request.nextUrl.searchParams.get('next')
- const redirectTo=next==='/account/password'?next:'/'
+ const redirectTo=next==='/account/password'?next:'/dashboard'
  const supabase=await createServerSupabaseClient()
- if(!supabase||!code) return NextResponse.redirect(new URL('/?auth_error=confirmation',request.url))
+ if(!supabase||!code) return NextResponse.redirect(new URL('/login?auth_error=confirmation',request.url))
  const {error}=await supabase.auth.exchangeCodeForSession(code)
- if(error) return NextResponse.redirect(new URL('/?auth_error=confirmation',request.url))
+ if(error) return NextResponse.redirect(new URL('/login?auth_error=confirmation',request.url))
  return NextResponse.redirect(new URL(redirectTo,request.url))
 }

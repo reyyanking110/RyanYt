@@ -5,7 +5,7 @@ import { encryptRefreshToken, getGoogleOAuthConfig, isYoutubeOAuthConfigured, ve
 export const runtime = 'nodejs'
 
 function finish(request: NextRequest, result: 'connected' | 'authentication_required' | 'oauth_failed' | 'access_denied' | 'youtube_not_configured') {
-  const target = new URL('/', request.url)
+  const target = new URL(result === 'authentication_required' ? '/login' : '/channels', request.url)
   target.searchParams.set(result === 'connected' ? 'youtube' : 'youtube_error', result === 'connected' ? result : result)
   const response = NextResponse.redirect(target)
   const secure = process.env.NODE_ENV === 'production'

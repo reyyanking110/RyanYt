@@ -6,10 +6,11 @@
 
 - Existing responsive creator workspace and local rules-based SEO metadata draft endpoint (not an LLM; review suggestions before use).
 - Supabase email/password registration and sign-in, email confirmation callback, password reset/update, sign-out, and cookie session refresh through Next.js `proxy.ts`.
-- The dashboard is gated behind a verified Supabase user when Supabase env vars are set. When not configured, the local UI preview stays available, but upload is disabled.
+- Public homepage at `/` is always accessible without a session. The shared authenticated workspace is served at `/dashboard`, `/analytics`, `/channels`, `/settings`, `/videos` and `/create`; its route-group server layout verifies the Supabase user and redirects unauthenticated requests to `/login`.
+- Login and signup are available at `/login` and `/signup`. Successful sign-in, signup with an active session, email-confirmation callback and password update redirect to `/dashboard`; signing out returns to `/`.
 - Private raw-video storage workflow: browser-side file-type/size checks, 50 MB per-file cap, user-prefixed random object paths, private Supabase Storage upload, metadata row creation, rollback attempt if the row insert fails, and per-user upload history.
 - RLS migration for the private `raw-videos` bucket and `video_assets` metadata table. Storage read/insert/update/delete is restricted to the authenticated user's UUID folder; table rows are restricted by `user_id`.
-- Phase 1 YouTube OAuth Authorization Code + PKCE flow, authenticated-user/session binding, HMAC-signed one-time state cookie, least-privilege channel-read and upload scopes, server-side channel lookup, AES-256-GCM refresh-token encryption, and Connect/Disconnect UI. Publishing is not implemented.
+- Phase 1 YouTube OAuth Authorization Code + PKCE flow, authenticated-user/session binding, HMAC-signed one-time state cookie, requested YouTube read/upload scopes, server-side channel lookup, AES-256-GCM refresh-token encryption, and Connect/Disconnect UI. Publishing is not implemented. The upload scope is requested but not used by an upload feature in this release; reassess it before Google verification.
 - YouTube token storage is behind RLS with no direct browser table grants; narrowly scoped security-definer RPCs bind access to `auth.uid()` and never return plaintext tokens.
 - FastAPI `/inspect` endpoint for temporary size/type validation and FFprobe inspection. It does not persist or transform video.
 - Dashboard does not fabricate channel analytics or upload statuses.
@@ -89,6 +90,6 @@ npm audit
 python -m compileall -q backend
 ```
 
-The dedicated Supabase Auth, database, REST and Storage services are healthy; both upload and YouTube OAuth migrations, private bucket, 50 MiB cap and RLS policies have been verified on project `nwgrripkvpczfvyetotj`. The local preview is configured and the unauthenticated root returns the sign-in screen. The Vercel `ryanyt` project is linked with multi-service routing, but Google OAuth secrets are not configured. OAuth integration tests are blocked until a Google OAuth Web Client ID/secret and independent encryption/state keys are entered in the secure local/Vercel environments. No real Google OAuth test has been run. No Supabase service-role key belongs in this repository.
+The dedicated Supabase Auth, database, REST and Storage services are healthy; both upload and YouTube OAuth migrations, private bucket, 50 MiB cap and RLS policies have been verified on project `nwgrripkvpczfvyetotj`. The production build exposes the public homepage and legal routes without authentication and protects workspace routes through the authenticated route-group layout. The Vercel `ryanyt` project is linked with multi-service routing, but Google OAuth secrets are not configured. OAuth integration tests are blocked until a Google OAuth Web Client ID/secret and independent encryption/state keys are entered in the secure local/Vercel environments. No real Google OAuth test has been run. No Supabase service-role key belongs in this repository.
 
 Production readiness still needs rate limiting, email delivery configuration, object lifecycle cleanup, audit/abuse monitoring, resumable upload support for larger media, and automated RLS integration tests. Published-video features must preserve explicit user approval and YouTube API policy compliance.
