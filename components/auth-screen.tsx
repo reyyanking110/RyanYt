@@ -1,12 +1,14 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowRight, CheckCircle2, CircleAlert, LoaderCircle, Play, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase'
+import { youtubeErrorMessage } from '@/lib/youtube-ui-errors'
 
 export default function AuthScreen({ initialMode = 'signin' }: { initialMode?: 'signin'|'signup' }){
  const router=useRouter(); const [mode,setMode]=useState<'signin'|'signup'|'reset'>(initialMode); const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [busy,setBusy]=useState(false); const [message,setMessage]=useState(''); const [error,setError]=useState('')
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);const authError=params.get('auth_error');const youtubeError=params.get('youtube_error');if(authError==='confirmation')setError('The email confirmation link could not be completed. Request a new link or try signing in.');else if(youtubeError)setError(youtubeErrorMessage(youtubeError))},[])
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setError('');setMessage('')
   try {
@@ -14,11 +16,11 @@ export default function AuthScreen({ initialMode = 'signin' }: { initialMode?: '
    if(mode==='signin'){
     const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password})
     if(error)throw error
-    router.replace('/');router.refresh()
+router.replace('/dashboard');router.refresh()
    } else if(mode==='signup'){
     const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:`${window.location.origin}/auth/callback`}})
     if(error)throw error
-    if(data.session){router.replace('/');router.refresh()}else setMessage('Check your inbox for a confirmation link. You will sign in after confirming your email.')
+    if(data.session){router.replace('/dashboard');router.refresh()}else setMessage('Check your inbox for a confirmation link. You will sign in after confirming your email.')
    } else {
     const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:`${window.location.origin}/auth/callback?next=/account/password`})
     if(error)throw error
